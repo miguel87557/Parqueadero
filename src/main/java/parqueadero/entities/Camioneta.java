@@ -1,11 +1,9 @@
 package parqueadero.entities;
 
-import parqueadero.exceptions.PlacaInvalidaException;
-
-/** Una camioneta es un carro grande: mismo puesto y misma placa, pero paga 25 % mas. */
+/** Una camioneta es un carro grande: mismo puesto y misma placa, pero paga 25 % más. */
 public class Camioneta extends Carro {
 
-    public Camioneta(String placa, boolean electrico) throws PlacaInvalidaException {
+    public Camioneta(String placa, boolean electrico) {
         super(placa, electrico);
     }
 
@@ -14,7 +12,7 @@ public class Camioneta extends Carro {
         return TipoVehiculo.CAMIONETA;
     }
 
-    /** El convenio electrico es solo para carros y motos. */
+    /** El convenio eléctrico es solo para carros y motos. */
     @Override
     public boolean aceptaConvenioElectrico() {
         return false;

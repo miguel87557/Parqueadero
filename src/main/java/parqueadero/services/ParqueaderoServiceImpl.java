@@ -11,6 +11,7 @@ import parqueadero.exceptions.ArchivoException;
 import parqueadero.exceptions.DatosInvalidosException;
 import parqueadero.exceptions.FechaInvalidaException;
 import parqueadero.exceptions.ParqueaderoException;
+import parqueadero.exceptions.PlacaInvalidaException;
 import parqueadero.exceptions.SinCuposException;
 import parqueadero.exceptions.VehiculoNoAdentroException;
 import parqueadero.exceptions.VehiculoYaAdentroException;
@@ -63,15 +64,37 @@ public class ParqueaderoServiceImpl implements ParqueaderoService {
         }
     }
 
-    /** Un registro activo no puede repetir placa ni exceder los cupos del parqueadero. */
+    /**
+     * Reglas que debe cumplir un recibo leído del archivo: placa válida, recibo no repetido, salida
+     * posterior a la entrada, kWh en rango y solo para eléctricos, y si está activo, sin placa repetida
+     * ni cupos excedidos. Devuelve el motivo del descarte, o null si el recibo es válido.
+     */
     private String motivoDeDescarte(Ticket ticket) {
+        Vehiculo vehiculo = ticket.vehiculo();
+        try {
+            PlacaUtil.normalizarYValidar(vehiculo.placa(), vehiculo.tipo());
+        } catch (PlacaInvalidaException e) {
+            return e.getMessage();
+        }
+        if (registros.stream().anyMatch(existente -> existente.id().equals(ticket.id()))) {
+            return "el recibo " + ticket.id() + " está repetido";
+        }
+        if (!ticket.estaActivo() && ticket.salida().isBefore(ticket.ingreso())) {
+            return "la salida es anterior al ingreso";
+        }
+        if (ticket.kwh().compareTo(Reglas.MAX_KWH) > 0) {
+            return "los kWh superan el máximo de " + Reglas.MAX_KWH;
+        }
+        if (ticket.kwh().signum() > 0 && !vehiculo.esElectrico()) {
+            return "un vehículo que no es eléctrico no puede tener kWh";
+        }
         if (!ticket.estaActivo()) {
             return null;
         }
-        if (buscarActivo(ticket.vehiculo().placa()).isPresent()) {
-            return "la placa " + ticket.vehiculo().placa() + " ya tiene otro registro activo";
+        if (buscarActivo(vehiculo.placa()).isPresent()) {
+            return "la placa " + vehiculo.placa() + " ya tiene otro registro activo";
         }
-        boolean puestoDeCarro = ticket.vehiculo().tipo().usaPuestoDeCarro();
+        boolean puestoDeCarro = vehiculo.tipo().usaPuestoDeCarro();
         int capacidad = puestoDeCarro ? Reglas.CUPOS_CARROS : Reglas.CUPOS_MOTOS;
         return ocupados(puestoDeCarro) >= capacidad ? "no hay cupo para este registro activo" : null;
     }
@@ -85,7 +108,7 @@ public class ParqueaderoServiceImpl implements ParqueaderoService {
         if (ingreso == null) {
             throw new FechaInvalidaException("Indique la fecha y hora de entrada.");
         }
-        Vehiculo vehiculo = tipo.crear(placa, electrico);
+        Vehiculo vehiculo = tipo.crear(PlacaUtil.normalizarYValidar(placa, tipo), electrico);
         if (buscarActivo(vehiculo.placa()).isPresent()) {
             throw new VehiculoYaAdentroException("El vehículo " + vehiculo.placa() + " ya está adentro.");
         }

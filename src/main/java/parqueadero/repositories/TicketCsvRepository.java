@@ -9,7 +9,7 @@ import parqueadero.exceptions.DatosInvalidosException;
 import parqueadero.exceptions.ParqueaderoException;
 import parqueadero.utils.Energia;
 import parqueadero.utils.Fechas;
-import parqueadero.utils.Reglas;
+import parqueadero.utils.PlacaUtil;
 
 import java.io.IOException;
 import java.math.BigDecimal;
@@ -20,9 +20,7 @@ import java.nio.file.StandardCopyOption;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.Collection;
-import java.util.HashSet;
 import java.util.List;
-import java.util.Set;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -85,7 +83,6 @@ public class TicketCsvRepository implements TicketRepository {
 
     private ResultadoCarga leerRegistros(String[] lineas, int posEncabezado) {
         List<RegistroCargado> registros = new ArrayList<>();
-        Set<String> ids = new HashSet<>();
         int descartadas = 0;
 
         for (int i = posEncabezado + 1; i < lineas.length; i++) {
@@ -95,11 +92,7 @@ public class TicketCsvRepository implements TicketRepository {
             }
             recordarNumero(linea); // aunque la linea este danada, su numero no se reutiliza
             try {
-                Ticket ticket = interpretar(linea);
-                if (!ids.add(ticket.id())) {
-                    throw new DatosInvalidosException("el recibo " + ticket.id() + " está repetido");
-                }
-                registros.add(new RegistroCargado(i + 1, ticket));
+                registros.add(new RegistroCargado(i + 1, deconvertirALinea(linea)));
             } catch (ParqueaderoException e) {
                 descartadas++;
                 registrarDescarte(i + 1, e.getMessage());
@@ -113,8 +106,8 @@ public class TicketCsvRepository implements TicketRepository {
         bitacora.registrar("tickets.csv", numeroLinea, motivo);
     }
 
-    /** Una línea del archivo tickets.csv: el formato del archivo es asunto de este repositorio. */
-    private static String aLineaCsv(Ticket ticket) {
+    /** Convierte un recibo en una línea de tickets.csv: el formato del archivo es asunto de este repositorio. */
+    private static String convertirALinea(Ticket ticket) {
         Vehiculo vehiculo = ticket.vehiculo();
         String cabeza = String.join(";", ticket.id(), vehiculo.placa(), vehiculo.tipo().name(),
                 vehiculo.esElectrico() ? "S" : "N", Fechas.formatear(ticket.ingreso()));
@@ -140,7 +133,8 @@ public class TicketCsvRepository implements TicketRepository {
                 + "Se guardó como " + nombre + " y se empezó uno nuevo."), 0);
     }
 
-    private Ticket interpretar(String linea) throws ParqueaderoException {
+    /** Convierte una línea de tickets.csv en un recibo. Solo revisa que el formato del archivo sea correcto. */
+    private Ticket deconvertirALinea(String linea) throws ParqueaderoException {
         String[] campos = linea.split(";", -1);
         if (campos.length != 9) {
             throw new DatosInvalidosException("se esperaban 9 campos y hay " + campos.length);
@@ -157,7 +151,7 @@ public class TicketCsvRepository implements TicketRepository {
         if (!campos[3].equals("S") && !campos[3].equals("N")) {
             throw new DatosInvalidosException("ELECTRICO debe ser S o N y dice \"" + campos[3] + "\"");
         }
-        Vehiculo vehiculo = tipo.crear(campos[1], campos[3].equals("S"));
+        Vehiculo vehiculo = tipo.crear(PlacaUtil.normalizar(campos[1]), campos[3].equals("S"));
         LocalDateTime ingreso = Fechas.parsear(campos[4]);
 
         switch (campos[8]) {
@@ -168,15 +162,15 @@ public class TicketCsvRepository implements TicketRepository {
                 return Ticket.activo(campos[0], vehiculo, ingreso);
             }
             case "CERRADO" -> {
-                LocalDateTime salida = salidaValida(campos[5], ingreso);
-                BigDecimal kwh = kwhDelArchivo(campos[6], vehiculo);
+                LocalDateTime salida = Fechas.parsear(campos[5]);
+                BigDecimal kwh = kwhDelArchivo(campos[6]);
                 if (!campos[7].matches("\\d{1,12}")) {
                     throw new DatosInvalidosException("VALOR inválido \"" + campos[7] + "\"");
                 }
                 return new Ticket(campos[0], vehiculo, ingreso, salida, kwh, Long.parseLong(campos[7]), EstadoTicket.CERRADO);
             }
             case "ANULADO" -> {
-                LocalDateTime cuando = salidaValida(campos[5], ingreso);
+                LocalDateTime cuando = Fechas.parsear(campos[5]);
                 if (!campos[6].equals("0.0") || !campos[7].equals("0")) {
                     throw new DatosInvalidosException("un ANULADO debe tener KWH 0.0 y VALOR 0");
                 }
@@ -186,24 +180,12 @@ public class TicketCsvRepository implements TicketRepository {
         }
     }
 
-    private LocalDateTime salidaValida(String texto, LocalDateTime ingreso) throws ParqueaderoException {
-        LocalDateTime salida = Fechas.parsear(texto);
-        if (salida.isBefore(ingreso)) {
-            throw new DatosInvalidosException("la salida es anterior al ingreso");
-        }
-        return salida;
-    }
-
-    private BigDecimal kwhDelArchivo(String texto, Vehiculo vehiculo) throws ParqueaderoException {
-        if (!texto.matches("\\d{1,2}\\.\\d")) {
+    /** En el archivo los kWh siempre llevan un decimal y punto (12.5). */
+    private BigDecimal kwhDelArchivo(String texto) throws ParqueaderoException {
+        if (!texto.matches("\\d{1,3}\\.\\d")) {
             throw new DatosInvalidosException("KWH inválido \"" + texto + "\" (use un decimal con punto, ej. 12.5)");
         }
-        BigDecimal kwh = new BigDecimal(texto);
-        if (kwh.compareTo(Reglas.MAX_KWH) > 0) {
-            throw new DatosInvalidosException("KWH supera 80");
-        }
-        // Reutiliza la regla central: un no electrico no puede tener kWh.
-        return Energia.parsear(texto, vehiculo.esElectrico());
+        return new BigDecimal(texto);
     }
 
     @Override
@@ -232,7 +214,7 @@ public class TicketCsvRepository implements TicketRepository {
     private void escribir(Collection<Ticket> tickets) throws IOException {
         StringBuilder sb = new StringBuilder(ENCABEZADO).append('\n');
         for (Ticket ticket : tickets) {
-            sb.append(aLineaCsv(ticket)).append('\n');
+            sb.append(convertirALinea(ticket)).append('\n');
         }
         Path temporal = carpeta.resolve("tickets.csv.tmp");
         Files.writeString(temporal, sb.toString(), StandardCharsets.UTF_8);

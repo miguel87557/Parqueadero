@@ -1,26 +1,15 @@
 package parqueadero.entities;
 
-import parqueadero.exceptions.PlacaInvalidaException;
-
-import java.util.regex.Pattern;
-
-/** Carro: tres letras y tres números. */
+/** Carro: ocupa un puesto de carro y paga la tarifa base. */
 public class Carro extends Vehiculo {
 
-    static final Pattern FORMATO = Pattern.compile("[A-Z]{3}[0-9]{3}");
-
-    public Carro(String placa, boolean electrico) throws PlacaInvalidaException {
-        super(placa, electrico, FORMATO);
+    public Carro(String placa, boolean electrico) {
+        super(placa, electrico);
     }
 
     @Override
     public TipoVehiculo tipo() {
         return TipoVehiculo.CARRO;
-    }
-
-    @Override
-    protected String ayudaFormato() {
-        return "Debe tener tres letras y tres números, por ejemplo ABC123.";
     }
 
     @Override
