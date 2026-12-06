@@ -75,9 +75,9 @@ class CalculadoraTarifaTest {
         // Un carro 48 h exactas: dos bloques, cada uno topado en 25.000.
         Cuenta c = cobrar(TipoVehiculo.CARRO, "ABC123", false, "05/12/2026 10:00", "07/12/2026 10:00", "0.0");
         assertEquals(50000, c.total());
-        // 30 h: un bloque topado + 6 h de 24 fracciones en el segundo bloque.
-        Cuenta d = cobrar(TipoVehiculo.CARRO, "ABC123", false, "05/12/2026 10:00", "06/12/2026 16:00", "0.0");
-        assertEquals(25000 + 24 * 1200, d.parqueo());
+        // 27 h: un bloque topado + 3 h (12 fracciones) en el segundo bloque.
+        Cuenta d = cobrar(TipoVehiculo.CARRO, "ABC123", false, "05/12/2026 10:00", "06/12/2026 13:00", "0.0");
+        assertEquals(25000 + 12 * 1200, d.parqueo());
     }
 
     @Test
