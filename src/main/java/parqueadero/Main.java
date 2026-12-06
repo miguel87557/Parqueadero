@@ -5,14 +5,14 @@ import javafx.application.Platform;
 import javafx.scene.Scene;
 import javafx.scene.control.Alert;
 import javafx.stage.Stage;
-import parqueadero.excepciones.ArchivoException;
-import parqueadero.repositorios.CierreArchivoRepository;
-import parqueadero.repositorios.ErrorLogRepository;
-import parqueadero.repositorios.TicketCsvRepository;
-import parqueadero.servicios.CalculadoraTarifa;
-import parqueadero.servicios.ParqueaderoService;
-import parqueadero.servicios.ParqueaderoServiceImpl;
-import parqueadero.vistas.VentanaPrincipal;
+import parqueadero.exceptions.ArchivoException;
+import parqueadero.repositories.CierreArchivoRepository;
+import parqueadero.repositories.ErrorLogRepository;
+import parqueadero.repositories.TicketCsvRepository;
+import parqueadero.services.CalculadoraTarifa;
+import parqueadero.services.ParqueaderoService;
+import parqueadero.services.ParqueaderoServiceImpl;
+import parqueadero.views.VentanaPrincipal;
 
 import java.nio.file.Path;
 
@@ -39,7 +39,7 @@ public class Main extends Application {
 
         VentanaPrincipal raiz = new VentanaPrincipal(servicio);
         Scene escena = new Scene(raiz, 1050, 720);
-        var estilo = Main.class.getResource("vistas/estilo.css");
+        var estilo = Main.class.getResource("views/estilo.css");
         if (estilo != null) {
             escena.getStylesheets().add(estilo.toExternalForm());
         }
