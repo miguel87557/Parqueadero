@@ -17,13 +17,13 @@ class TicketCsvRepositoryTest {
     Path carpeta;
 
     private TicketCsvRepository repo() {
-        return new TicketCsvRepository(carpeta, new ErrorLogRepository(carpeta));
+        return new TicketCsvRepository(carpeta, new BitacoraErroresRepository(carpeta));
     }
 
     @Test
     void creaLaCarpetaYElArchivo() throws Exception {
         Path datos = carpeta.resolve("nueva");
-        new TicketCsvRepository(datos, new ErrorLogRepository(datos)).cargar();
+        new TicketCsvRepository(datos, new BitacoraErroresRepository(datos)).cargar();
         assertEquals(TicketCsvRepository.ENCABEZADO, Files.readAllLines(datos.resolve("tickets.csv")).get(0));
     }
 

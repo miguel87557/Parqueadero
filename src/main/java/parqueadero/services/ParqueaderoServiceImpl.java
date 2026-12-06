@@ -15,6 +15,7 @@ import parqueadero.exceptions.SinCuposException;
 import parqueadero.exceptions.VehiculoNoAdentroException;
 import parqueadero.exceptions.VehiculoYaAdentroException;
 import parqueadero.repositories.CierreRepository;
+import parqueadero.repositories.RegistroCargado;
 import parqueadero.repositories.ResultadoCarga;
 import parqueadero.repositories.TicketRepository;
 import parqueadero.utils.Energia;
@@ -46,8 +47,33 @@ public class ParqueaderoServiceImpl implements ParqueaderoService {
         this.cierres = cierres;
         this.calculadora = calculadora;
         ResultadoCarga carga = tickets.cargar();
-        registros.addAll(carga.tickets());
         avisos.addAll(carga.avisos());
+        int descartadas = carga.descartadas();
+        for (RegistroCargado cargado : carga.registros()) {
+            String motivo = motivoDeDescarte(cargado.ticket());
+            if (motivo == null) {
+                registros.add(cargado.ticket());
+            } else {
+                tickets.registrarDescarte(cargado.numeroLinea(), motivo);
+                descartadas++;
+            }
+        }
+        if (descartadas > 0) {
+            avisos.add(descartadas + " línea(s) dañada(s) no se cargaron. Revise datos/errores.log.");
+        }
+    }
+
+    /** Un registro activo no puede repetir placa ni exceder los cupos del parqueadero. */
+    private String motivoDeDescarte(Ticket ticket) {
+        if (!ticket.estaActivo()) {
+            return null;
+        }
+        if (buscarActivo(ticket.vehiculo().placa()).isPresent()) {
+            return "la placa " + ticket.vehiculo().placa() + " ya tiene otro registro activo";
+        }
+        boolean puestoDeCarro = ticket.vehiculo().tipo().usaPuestoDeCarro();
+        int capacidad = puestoDeCarro ? Reglas.CUPOS_CARROS : Reglas.CUPOS_MOTOS;
+        return ocupados(puestoDeCarro) >= capacidad ? "no hay cupo para este registro activo" : null;
     }
 
     @Override

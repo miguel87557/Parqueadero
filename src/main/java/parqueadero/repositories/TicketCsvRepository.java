@@ -40,10 +40,10 @@ public class TicketCsvRepository implements TicketRepository {
     private final Path carpeta;
     private final Path archivo;
     private final Path consecutivo;
-    private final ErrorLogRepository bitacora;
+    private final BitacoraErroresRepository bitacora;
     private long ultimoNumero = 0;
 
-    public TicketCsvRepository(Path carpeta, ErrorLogRepository bitacora) {
+    public TicketCsvRepository(Path carpeta, BitacoraErroresRepository bitacora) {
         this.carpeta = carpeta;
         this.archivo = carpeta.resolve("tickets.csv");
         this.consecutivo = carpeta.resolve("consecutivo.txt");
@@ -84,11 +84,8 @@ public class TicketCsvRepository implements TicketRepository {
     }
 
     private ResultadoCarga leerRegistros(String[] lineas, int posEncabezado) {
-        List<Ticket> tickets = new ArrayList<>();
+        List<RegistroCargado> registros = new ArrayList<>();
         Set<String> ids = new HashSet<>();
-        Set<String> placasActivas = new HashSet<>();
-        int carrosAdentro = 0;
-        int motosAdentro = 0;
         int descartadas = 0;
 
         for (int i = posEncabezado + 1; i < lineas.length; i++) {
@@ -98,34 +95,35 @@ public class TicketCsvRepository implements TicketRepository {
             }
             recordarNumero(linea); // aunque la linea este danada, su numero no se reutiliza
             try {
-                Ticket t = interpretar(linea);
-                if (!ids.add(t.id())) {
-                    throw new DatosInvalidosException("el recibo " + t.id() + " está repetido");
+                Ticket ticket = interpretar(linea);
+                if (!ids.add(ticket.id())) {
+                    throw new DatosInvalidosException("el recibo " + ticket.id() + " está repetido");
                 }
-                if (t.estaActivo()) {
-                    if (!placasActivas.add(t.vehiculo().placa())) {
-                        throw new DatosInvalidosException(
-                                "la placa " + t.vehiculo().placa() + " ya tiene otro registro activo");
-                    }
-                    boolean enCarros = t.vehiculo().tipo().usaPuestoDeCarro();
-                    if (enCarros && carrosAdentro >= Reglas.CUPOS_CARROS
-                            || !enCarros && motosAdentro >= Reglas.CUPOS_MOTOS) {
-                        throw new DatosInvalidosException("no hay cupo para este registro activo");
-                    }
-                    if (enCarros) {
-                        carrosAdentro++;
-                    } else {
-                        motosAdentro++;
-                    }
-                }
-                tickets.add(t);
+                registros.add(new RegistroCargado(i + 1, ticket));
             } catch (ParqueaderoException e) {
                 descartadas++;
-                bitacora.registrar("tickets.csv", i + 1, e.getMessage());
+                registrarDescarte(i + 1, e.getMessage());
             }
         }
-        return new ResultadoCarga(tickets, descartadas == 0 ? List.of() : List.of(
-                descartadas + " línea(s) dañada(s) no se cargaron. Revise datos/errores.log."), descartadas);
+        return new ResultadoCarga(registros, List.of(), descartadas);
+    }
+
+    @Override
+    public void registrarDescarte(int numeroLinea, String motivo) {
+        bitacora.registrar("tickets.csv", numeroLinea, motivo);
+    }
+
+    /** Una línea del archivo tickets.csv: el formato del archivo es asunto de este repositorio. */
+    private static String aLineaCsv(Ticket ticket) {
+        Vehiculo vehiculo = ticket.vehiculo();
+        String cabeza = String.join(";", ticket.id(), vehiculo.placa(), vehiculo.tipo().name(),
+                vehiculo.esElectrico() ? "S" : "N", Fechas.formatear(ticket.ingreso()));
+        return switch (ticket.estado()) {
+            case ACTIVO -> String.join(";", cabeza, "-", "-", "-", "ACTIVO");
+            case CERRADO -> String.join(";", cabeza, Fechas.formatear(ticket.salida()),
+                    Energia.formatear(ticket.kwh()), String.valueOf(ticket.valor()), "CERRADO");
+            case ANULADO -> String.join(";", cabeza, Fechas.formatear(ticket.salida()), "0.0", "0", "ANULADO");
+        };
     }
 
     /** Si el encabezado no es el esperado el archivo no se sobrescribe: se renombra y se empieza otro. */
@@ -143,48 +141,48 @@ public class TicketCsvRepository implements TicketRepository {
     }
 
     private Ticket interpretar(String linea) throws ParqueaderoException {
-        String[] c = linea.split(";", -1);
-        if (c.length != 9) {
-            throw new DatosInvalidosException("se esperaban 9 campos y hay " + c.length);
+        String[] campos = linea.split(";", -1);
+        if (campos.length != 9) {
+            throw new DatosInvalidosException("se esperaban 9 campos y hay " + campos.length);
         }
-        if (!c[0].matches("T-\\d{4,15}")) {
-            throw new DatosInvalidosException("número de recibo inválido \"" + c[0] + "\"");
+        if (!campos[0].matches("T-\\d{4,15}")) {
+            throw new DatosInvalidosException("número de recibo inválido \"" + campos[0] + "\"");
         }
         TipoVehiculo tipo;
         try {
-            tipo = TipoVehiculo.valueOf(c[2]);
+            tipo = TipoVehiculo.valueOf(campos[2]);
         } catch (IllegalArgumentException e) {
-            throw new DatosInvalidosException("tipo de vehículo inválido \"" + c[2] + "\"");
+            throw new DatosInvalidosException("tipo de vehículo inválido \"" + campos[2] + "\"");
         }
-        if (!c[3].equals("S") && !c[3].equals("N")) {
-            throw new DatosInvalidosException("ELECTRICO debe ser S o N y dice \"" + c[3] + "\"");
+        if (!campos[3].equals("S") && !campos[3].equals("N")) {
+            throw new DatosInvalidosException("ELECTRICO debe ser S o N y dice \"" + campos[3] + "\"");
         }
-        Vehiculo vehiculo = tipo.crear(c[1], c[3].equals("S"));
-        LocalDateTime ingreso = Fechas.parsear(c[4]);
+        Vehiculo vehiculo = tipo.crear(campos[1], campos[3].equals("S"));
+        LocalDateTime ingreso = Fechas.parsear(campos[4]);
 
-        switch (c[8]) {
+        switch (campos[8]) {
             case "ACTIVO" -> {
-                if (!c[5].equals("-") || !c[6].equals("-") || !c[7].equals("-")) {
+                if (!campos[5].equals("-") || !campos[6].equals("-") || !campos[7].equals("-")) {
                     throw new DatosInvalidosException("un registro ACTIVO debe llevar - en SALIDA, KWH y VALOR");
                 }
-                return Ticket.activo(c[0], vehiculo, ingreso);
+                return Ticket.activo(campos[0], vehiculo, ingreso);
             }
             case "CERRADO" -> {
-                LocalDateTime salida = salidaValida(c[5], ingreso);
-                BigDecimal kwh = kwhDelArchivo(c[6], vehiculo);
-                if (!c[7].matches("\\d{1,12}")) {
-                    throw new DatosInvalidosException("VALOR inválido \"" + c[7] + "\"");
+                LocalDateTime salida = salidaValida(campos[5], ingreso);
+                BigDecimal kwh = kwhDelArchivo(campos[6], vehiculo);
+                if (!campos[7].matches("\\d{1,12}")) {
+                    throw new DatosInvalidosException("VALOR inválido \"" + campos[7] + "\"");
                 }
-                return new Ticket(c[0], vehiculo, ingreso, salida, kwh, Long.parseLong(c[7]), EstadoTicket.CERRADO);
+                return new Ticket(campos[0], vehiculo, ingreso, salida, kwh, Long.parseLong(campos[7]), EstadoTicket.CERRADO);
             }
             case "ANULADO" -> {
-                LocalDateTime cuando = salidaValida(c[5], ingreso);
-                if (!c[6].equals("0.0") || !c[7].equals("0")) {
+                LocalDateTime cuando = salidaValida(campos[5], ingreso);
+                if (!campos[6].equals("0.0") || !campos[7].equals("0")) {
                     throw new DatosInvalidosException("un ANULADO debe tener KWH 0.0 y VALOR 0");
                 }
-                return Ticket.activo(c[0], vehiculo, ingreso).anular(cuando);
+                return Ticket.activo(campos[0], vehiculo, ingreso).anular(cuando);
             }
-            default -> throw new DatosInvalidosException("ESTADO inválido \"" + c[8] + "\"");
+            default -> throw new DatosInvalidosException("ESTADO inválido \"" + campos[8] + "\"");
         }
     }
 
@@ -233,8 +231,8 @@ public class TicketCsvRepository implements TicketRepository {
     /** Escribe en un archivo temporal y luego lo mueve, para no dejar el CSV a medias si se va la luz. */
     private void escribir(Collection<Ticket> tickets) throws IOException {
         StringBuilder sb = new StringBuilder(ENCABEZADO).append('\n');
-        for (Ticket t : tickets) {
-            sb.append(t.aLineaCsv()).append('\n');
+        for (Ticket ticket : tickets) {
+            sb.append(aLineaCsv(ticket)).append('\n');
         }
         Path temporal = carpeta.resolve("tickets.csv.tmp");
         Files.writeString(temporal, sb.toString(), StandardCharsets.UTF_8);

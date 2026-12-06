@@ -1,8 +1,5 @@
 package parqueadero.entities;
 
-import parqueadero.utils.Energia;
-import parqueadero.utils.Fechas;
-
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 
@@ -46,19 +43,6 @@ public final class Ticket {
 
     public boolean estaActivo() {
         return estado == EstadoTicket.ACTIVO;
-    }
-
-    /** Una linea del archivo tickets.csv. */
-    public String aLineaCsv() {
-        String electrico = vehiculo.esElectrico() ? "S" : "N";
-        String cabeza = String.join(";", id, vehiculo.placa(), vehiculo.tipo().name(), electrico,
-                Fechas.formatear(ingreso));
-        return switch (estado) {
-            case ACTIVO -> String.join(";", cabeza, "-", "-", "-", estado.name());
-            case CERRADO -> String.join(";", cabeza, Fechas.formatear(salida), Energia.formatear(kwh),
-                    String.valueOf(valor), estado.name());
-            case ANULADO -> String.join(";", cabeza, Fechas.formatear(salida), "0.0", "0", estado.name());
-        };
     }
 
     public String id() {

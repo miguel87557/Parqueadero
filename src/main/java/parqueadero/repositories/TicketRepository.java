@@ -13,6 +13,9 @@ public interface TicketRepository {
     /** Reescribe todos los recibos. Se llama despues de cada operacion. */
     void guardar(Collection<Ticket> tickets) throws ArchivoException;
 
+    /** Deja constancia en la bitácora de un registro que el servicio decidió no cargar. */
+    void registrarDescarte(int numeroLinea, String motivo);
+
     /** Entrega el siguiente numero de recibo (T-0001, T-0002, ...) y nunca lo repite. */
     String siguienteId() throws ArchivoException;
 }

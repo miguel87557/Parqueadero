@@ -3,6 +3,7 @@ package parqueadero.views;
 import javafx.beans.property.ReadOnlyStringWrapper;
 import javafx.geometry.Insets;
 import javafx.scene.Node;
+import javafx.scene.Scene;
 import javafx.scene.control.Alert;
 import javafx.scene.control.Button;
 import javafx.scene.control.CheckBox;
@@ -17,6 +18,7 @@ import javafx.scene.layout.BorderPane;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
 import javafx.scene.layout.VBox;
+import javafx.stage.Window;
 import parqueadero.entities.CierreCaja;
 import parqueadero.entities.Cuenta;
 import parqueadero.entities.Ticket;
@@ -74,6 +76,22 @@ public class VentanaPrincipal extends BorderPane {
         setLeft(construirOperaciones());
         setCenter(construirCentro());
         refrescar();
+    }
+
+    public Scene crearEscena() {
+        Scene escena = new Scene(this, 1050, 720);
+        Estilos.aplicar(escena);
+        return escena;
+    }
+
+    /** Muestra los mensajes de la carga inicial (archivo inválido renombrado, líneas dañadas). */
+    public void mostrarAvisosDeInicio(Window dueno) {
+        for (String aviso : servicio.avisosDeInicio()) {
+            Alert alerta = new Alert(Alert.AlertType.WARNING, aviso);
+            alerta.setHeaderText(null);
+            alerta.initOwner(dueno);
+            alerta.showAndWait();
+        }
     }
 
     // ---------------------------------------------------------------- construccion de la pantalla
@@ -243,25 +261,25 @@ public class VentanaPrincipal extends BorderPane {
                 + "\n\nArchivo: " + archivo.toAbsolutePath());
     }
 
-    private static String describir(Cuenta c) {
-        long h = c.minutos() / 60;
-        long m = c.minutos() % 60;
+    private static String describir(Cuenta cuenta) {
+        long horas = cuenta.minutos() / 60;
+        long minutos = cuenta.minutos() % 60;
         StringBuilder sb = new StringBuilder();
-        sb.append("Vehículo: ").append(c.vehiculo()).append('\n');
-        sb.append("Entrada: ").append(Fechas.formatear(c.ingreso())).append('\n');
-        sb.append("Salida:  ").append(Fechas.formatear(c.salida())).append('\n');
-        sb.append("Tiempo: ").append(h).append(" h ").append(m).append(" min\n");
-        if (c.minutos() <= Reglas.MINUTOS_GRATIS) {
+        sb.append("Vehículo: ").append(cuenta.vehiculo()).append('\n');
+        sb.append("Entrada: ").append(Fechas.formatear(cuenta.ingreso())).append('\n');
+        sb.append("Salida:  ").append(Fechas.formatear(cuenta.salida())).append('\n');
+        sb.append("Tiempo: ").append(horas).append(" h ").append(minutos).append(" min\n");
+        if (cuenta.minutos() <= Reglas.MINUTOS_GRATIS) {
             sb.append("Fracciones: 0 (los primeros ").append(Reglas.MINUTOS_GRATIS).append(" minutos son gratis)\n");
         } else {
-            sb.append("Fracciones: ").append(c.fracciones()).append(" (")
-                    .append(c.fraccionesNocturnas()).append(" nocturnas)\n");
+            sb.append("Fracciones: ").append(cuenta.fracciones()).append(" (")
+                    .append(cuenta.fraccionesNocturnas()).append(" nocturnas)\n");
         }
-        sb.append("Parqueo: ").append(Dinero.formatear(c.parqueo())).append('\n');
-        sb.append("Descuento eléctrico: -").append(Dinero.formatear(c.descuento())).append('\n');
-        sb.append("Energía: ").append(Energia.formatear(c.kwh())).append(" kWh = ")
-                .append(Dinero.formatear(c.energia())).append('\n');
-        sb.append("TOTAL A PAGAR: ").append(Dinero.formatear(c.total()));
+        sb.append("Parqueo: ").append(Dinero.formatear(cuenta.parqueo())).append('\n');
+        sb.append("Descuento eléctrico: -").append(Dinero.formatear(cuenta.descuento())).append('\n');
+        sb.append("Energía: ").append(Energia.formatear(cuenta.kwh())).append(" kWh = ")
+                .append(Dinero.formatear(cuenta.energia())).append('\n');
+        sb.append("TOTAL A PAGAR: ").append(Dinero.formatear(cuenta.total()));
         return sb.toString();
     }
 

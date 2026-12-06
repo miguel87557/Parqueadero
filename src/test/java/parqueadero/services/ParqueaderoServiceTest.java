@@ -12,7 +12,7 @@ import parqueadero.exceptions.SinCuposException;
 import parqueadero.exceptions.VehiculoNoAdentroException;
 import parqueadero.exceptions.VehiculoYaAdentroException;
 import parqueadero.repositories.CierreArchivoRepository;
-import parqueadero.repositories.ErrorLogRepository;
+import parqueadero.repositories.BitacoraErroresRepository;
 import parqueadero.repositories.TicketCsvRepository;
 import parqueadero.utils.Fechas;
 
@@ -39,7 +39,7 @@ class ParqueaderoServiceTest {
 
     private ParqueaderoService nuevoServicio() throws Exception {
         return new ParqueaderoServiceImpl(
-                new TicketCsvRepository(carpeta, new ErrorLogRepository(carpeta)),
+                new TicketCsvRepository(carpeta, new BitacoraErroresRepository(carpeta)),
                 new CierreArchivoRepository(carpeta), new CalculadoraTarifa());
     }
 
@@ -152,5 +152,20 @@ class ParqueaderoServiceTest {
         assertEquals(24, otro.cuposLibresMotos());
         assertTrue(otro.buscarAdentro("ABC123").orElseThrow().vehiculo().esElectrico());
         assertTrue(!otro.buscarAdentro("JKL456").orElseThrow().vehiculo().esElectrico());
+    }
+
+    @Test
+    void alCargarSeDescartaUnaPlacaActivaRepetidaConSuLineaReal() throws Exception {
+        Files.writeString(carpeta.resolve("tickets.csv"), TicketCsvRepository.ENCABEZADO + "\n"
+                + "T-0001;ABC123;CARRO;N;05/12/2026 08:00;-;-;-;ACTIVO\n"
+                + "# comentario\n"
+                + "T-0002;abc-123;CARRO;N;05/12/2026 09:00;-;-;-;ACTIVO\n", java.nio.charset.StandardCharsets.UTF_8);
+
+        ParqueaderoService reabierto = nuevoServicio();
+
+        assertEquals(1, reabierto.vehiculosAdentro().size());
+        assertEquals(1, reabierto.avisosDeInicio().size());
+        String bitacora = Files.readString(carpeta.resolve("errores.log"), java.nio.charset.StandardCharsets.UTF_8);
+        assertTrue(bitacora.contains("tickets.csv línea 4:"), bitacora);
     }
 }

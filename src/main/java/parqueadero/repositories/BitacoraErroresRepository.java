@@ -10,11 +10,11 @@ import java.nio.file.StandardOpenOption;
 import java.time.LocalDateTime;
 
 /** Bitacora datos/errores.log: cada linea descartada se agrega al final, sin borrar lo anterior. */
-public class ErrorLogRepository {
+public class BitacoraErroresRepository {
 
     private final Path archivo;
 
-    public ErrorLogRepository(Path carpeta) {
+    public BitacoraErroresRepository(Path carpeta) {
         this.archivo = carpeta.resolve("errores.log");
     }
 
