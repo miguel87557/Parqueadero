@@ -18,6 +18,7 @@ import parqueadero.repositorios.CierreRepository;
 import parqueadero.repositorios.ResultadoCarga;
 import parqueadero.repositorios.TicketRepository;
 import parqueadero.utilidades.Energia;
+import parqueadero.utilidades.Fechas;
 import parqueadero.utilidades.PlacaUtil;
 import parqueadero.utilidades.Reglas;
 
@@ -179,7 +180,7 @@ public class ParqueaderoServiceImpl implements ParqueaderoService {
         }
         if (salida.isBefore(t.ingreso())) {
             throw new FechaInvalidaException("Nadie puede salir antes de haber entrado: el ingreso fue el "
-                    + parqueadero.utilidades.Fechas.formatear(t.ingreso()) + ".");
+                    + Fechas.formatear(t.ingreso()) + ".");
         }
     }
 
