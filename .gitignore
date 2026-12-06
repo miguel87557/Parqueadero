@@ -1,0 +1,6 @@
+target/
+.idea/
+.vscode/
+*.iml
+# Datos que genera la aplicacion al ejecutarse
+datos/
