@@ -21,14 +21,14 @@ public final class Energia {
         }
         if (!t.matches("\d{1,3}([.,]\d)?")) {
             throw new EnergiaInvalidaException(
-                    "Los kWh \"" + t + "\" no son validos. Escriba un numero con maximo un decimal, por ejemplo 12.5 o 12,5.");
+                    "Los kWh \"" + t + "\" no son válidos. Escriba un número con maximo un decimal, por ejemplo 12.5 o 12,5.");
         }
         BigDecimal kwh = new BigDecimal(t.replace(',', '.')).setScale(1);
         if (kwh.compareTo(Reglas.MAX_KWH) > 0) {
-            throw new EnergiaInvalidaException("Nadie carga mas de 80 kWh.");
+            throw new EnergiaInvalidaException("Nadie carga más de 80 kWh.");
         }
         if (!electrico && kwh.signum() > 0) {
-            throw new EnergiaInvalidaException("Un vehiculo que no es electrico no puede tener kWh.");
+            throw new EnergiaInvalidaException("Un vehiculo que no es eléctrico no puede tener kWh.");
         }
         return kwh;
     }

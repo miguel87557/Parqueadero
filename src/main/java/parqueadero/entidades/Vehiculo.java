@@ -18,7 +18,7 @@ public abstract class Vehiculo implements Tarifable {
             throws PlacaInvalidaException {
         String normalizada = PlacaUtil.normalizar(placaEscrita);
         if (!formato.matcher(normalizada).matches()) {
-            throw new PlacaInvalidaException("La placa \"" + placaEscrita + "\" no es valida para "
+            throw new PlacaInvalidaException("La placa \"" + placaEscrita + "\" no es válida para "
                     + tipo().etiqueta().toLowerCase() + ". " + ayudaFormato());
         }
         this.placa = normalizada;

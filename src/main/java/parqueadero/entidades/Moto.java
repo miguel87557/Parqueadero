@@ -4,7 +4,7 @@ import parqueadero.excepciones.PlacaInvalidaException;
 
 import java.util.regex.Pattern;
 
-/** Moto: tres letras, dos numeros y una letra al final (ABC12D). */
+/** Moto: tres letras, dos números y una letra al final (ABC12D). */
 public class Moto extends Vehiculo {
 
     private static final Pattern FORMATO = Pattern.compile("[A-Z]{3}[0-9]{2}[A-Z]");
@@ -20,7 +20,7 @@ public class Moto extends Vehiculo {
 
     @Override
     protected String ayudaFormato() {
-        return "Debe tener tres letras, dos numeros y una letra, por ejemplo ABC12D.";
+        return "Debe tener tres letras, dos números y una letra, por ejemplo ABC12D.";
     }
 
     @Override

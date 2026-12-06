@@ -45,7 +45,7 @@ public final class Fechas {
             return LocalDateTime.parse(texto.trim(), FECHA_HORA);
         } catch (DateTimeParseException e) {
             throw new FechaInvalidaException(
-                    "La fecha y hora \"" + texto.trim() + "\" no es valida. Use el formato dd/MM/aaaa HH:mm.");
+                    "La fecha y hora \"" + texto.trim() + "\" no es válida. Use el formato dd/MM/aaaa HH:mm.");
         }
     }
 }
