@@ -19,7 +19,7 @@ public final class Energia {
         if (t.isEmpty()) {
             return BigDecimal.ZERO.setScale(1);
         }
-        if (!t.matches("\d{1,3}([.,]\d)?")) {
+        if (!t.matches("[0-9]{1,3}([.,][0-9])?")) {
             throw new EnergiaInvalidaException(
                     "Los kWh \"" + t + "\" no son válidos. Escriba un número con maximo un decimal, por ejemplo 12.5 o 12,5.");
         }
