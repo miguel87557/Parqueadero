@@ -3,7 +3,6 @@ package parqueadero.utilidades;
 import parqueadero.excepciones.EnergiaInvalidaException;
 
 import java.math.BigDecimal;
-import java.util.Locale;
 
 /** Lectura y escritura de kWh. */
 public final class Energia {
@@ -44,8 +43,4 @@ public final class Energia {
                 .setScale(0, java.math.RoundingMode.HALF_UP).longValueExact();
     }
 
-    /** Solo para formatear mensajes: evita depender del Locale. */
-    static String comoTexto(double d) {
-        return String.format(Locale.ROOT, "%.1f", d);
-    }
 }
