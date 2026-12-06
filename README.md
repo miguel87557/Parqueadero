@@ -6,7 +6,9 @@ todo en archivos de texto. Proyecto del parcial final de Programación de Comput
 
 ## Cómo ejecutarlo
 
-Requiere JDK 21 y Maven.
+Requiere JDK 21 y Maven (IntelliJ IDEA ya trae Maven).
+
+**En IntelliJ:** abra la carpeta como proyecto Maven (`pom.xml`), elija JDK 21 y ejecute la clase `parqueadero.Lanzador` (botón verde).
 
 ```powershell
 mvn test            # corre las pruebas
