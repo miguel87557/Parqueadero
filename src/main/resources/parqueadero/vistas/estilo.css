@@ -1,0 +1,39 @@
+.raiz {
+    -fx-background-color: #f6f1e7;
+    -fx-font-size: 13px;
+}
+
+.titulo {
+    -fx-font-size: 26px;
+    -fx-font-weight: bold;
+    -fx-text-fill: #5a3418;
+}
+
+.subtitulo {
+    -fx-font-size: 14px;
+    -fx-font-weight: bold;
+    -fx-text-fill: #5a3418;
+}
+
+.seccion {
+    -fx-background-color: white;
+    -fx-background-radius: 8;
+    -fx-border-color: #d9c7a8;
+    -fx-border-radius: 8;
+}
+
+.cupo {
+    -fx-font-size: 15px;
+    -fx-font-weight: bold;
+    -fx-text-fill: #2f6b3a;
+}
+
+.button.principal {
+    -fx-background-color: #b5651d;
+    -fx-text-fill: white;
+    -fx-font-weight: bold;
+}
+
+.detalle {
+    -fx-font-family: "Consolas", monospace;
+}
